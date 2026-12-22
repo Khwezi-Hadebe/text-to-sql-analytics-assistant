@@ -1,0 +1,21 @@
+/* Colours come from src/theme/tokens.ts as --color-* custom properties. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--font-body), system-ui, sans-serif;
+  color: var(--color-text);
+  background: var(--color-background);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
