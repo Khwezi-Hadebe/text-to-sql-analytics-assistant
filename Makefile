@@ -3,7 +3,7 @@ SHELL := /bin/bash
 DB_NAME ?= text_to_sql_analytics_assistant
 
 .DEFAULT_GOAL := help
-.PHONY: help setup db download load dev build test lint format typecheck check
+.PHONY: help setup db download load ask dev build test lint format typecheck check
 
 help: ## List the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -21,6 +21,9 @@ download: ## Download the Lending Club CSV (1.6 GB) into data/raw, checksum-veri
 
 load: db ## Build the mart schema and the read-only role from the CSV (a few minutes)
 	npx tsx scripts/load-warehouse.ts
+
+ask: ## Ask one question from the terminal: make ask Q="..."
+	npx tsx scripts/ask.ts "$(Q)"
 
 dev: ## Run the web app on http://localhost:3000
 	npm run dev

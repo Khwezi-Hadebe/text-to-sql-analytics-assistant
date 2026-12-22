@@ -19,7 +19,7 @@ const readOnlySchema = z.object({
 });
 
 const llmSchema = z.object({
-  ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY is not set. Add it to .env."),
+  ANTHROPIC_API_KEY: z.string().min(1, "is not set. Add it to .env."),
   ANTHROPIC_MODEL: z.string().min(1).default("claude-opus-5-5"),
 });
 

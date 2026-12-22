@@ -34,7 +34,7 @@ describe("config", () => {
   });
 
   it("explains a missing API key", () => {
-    expect(() => loadLlmConfig({ ANTHROPIC_API_KEY: "" })).toThrow(/ANTHROPIC_API_KEY is not set/);
+    expect(() => loadLlmConfig({ ANTHROPIC_API_KEY: "" })).toThrow(/ANTHROPIC_API_KEY: is not set/);
   });
 
   it("defaults the model to the latest Claude Opus", () => {

@@ -7,8 +7,8 @@ I'm building an assistant that answers business questions about a loan portfolio
 ## Plan
 
 1. Project skeleton, tooling and README outline (done)
-2. Load the loan book (from my project 4) into a PostgreSQL star schema with a read-only role (this commit)
-3. The assistant: schema-aware prompt, Claude call, SQL guardrails, safe execution
+2. Load the loan book (from my project 4) into a PostgreSQL star schema with a read-only role (done)
+3. The assistant: schema-aware prompt, Claude call, SQL guardrails, safe execution (this commit)
 4. Next.js UI, API route and an execution-accuracy evaluation
 5. Results, final README and next steps
 
@@ -32,6 +32,16 @@ The default rules are the same as project 4, and the numbers agree: 1,348,099 re
 
 `analytics_reader` is the database login the assistant uses. It can `SELECT` from `mart` and nothing else: no staging schema, no `public` schema, no temporary tables, read-only transactions by default and a 15-second statement timeout. Integration tests check each of these.
 
+## How a question is answered
+
+1. **Schema description.** At start-up the app reads the `mart` tables, column types and `COMMENT`s from PostgreSQL, plus the values of short categorical columns from `pg_stats` (so the model knows `purpose` is `credit_card`, not `Credit Card`).
+2. **Claude writes SQL.** The system prompt holds my business definitions (default rate, loss rate, vintage) and the schema. Claude must answer by calling one of two tools: `run_sql_query {sql, explanation}` or `decline_question {reason}`. The schema block is prompt-cached.
+3. **Guard.** The SQL is parsed with PostgreSQL's real parser (`libpg-query`). It must be one `SELECT`, with no nested writes, no `SELECT INTO`, no row locks, only the `mart` tables, and no functions such as `pg_sleep`, `pg_read_file` or `set_config`.
+4. **Execute.** The query runs as `analytics_reader` inside a `READ ONLY` transaction with a statement timeout, through a cursor that fetches at most 500 rows. The transaction is always rolled back.
+5. **Repair once.** If the guard rejects the query or PostgreSQL returns an error, the error goes back to Claude as a tool result and it gets one more try.
+
+The guardrails are layered on purpose: the role, the read-only transaction and the parser check each stop a write on their own.
+
 ## Run it locally (so far)
 
 You need Node.js 22 and a local PostgreSQL server (I use PostgreSQL 17).
@@ -42,6 +52,8 @@ make setup      # npm ci, and create .env from .env.example
 make download   # 1.6 GB CSV into data/raw, checksum-verified
 make load       # create the database, load 2.26M loans, build mart (about 2 minutes)
 make check      # type check, lint, tests, formatting
+# add ANTHROPIC_API_KEY to .env, then:
+make ask Q="What is the default rate by grade?"
 ```
 
 The tests create their own database, `text_to_sql_analytics_assistant_test`, from an eight-loan fixture in `tests/fixtures/`.
