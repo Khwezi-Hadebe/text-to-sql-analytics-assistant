@@ -38,6 +38,7 @@ export const theme = {
   danger: palette.danger,
   onSecondary: palette.white,
   onAccent: palette.purple900,
+  shadow: "rgba(34, 22, 63, 0.35)",
 } as const;
 
 /** CSS custom properties, e.g. `--color-accent: #FF9F1C;`, for the :root rule. */

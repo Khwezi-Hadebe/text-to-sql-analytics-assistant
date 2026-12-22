@@ -14,8 +14,42 @@ body {
 body {
   min-height: 100vh;
   font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
   color: var(--color-text);
-  background: var(--color-background);
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, var(--color-secondary-soft), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, var(--color-border), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, var(--color-accent-soft), transparent 60%),
+    var(--color-background);
+  background-attachment: fixed;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  color: var(--color-text-strong);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+code,
+pre {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

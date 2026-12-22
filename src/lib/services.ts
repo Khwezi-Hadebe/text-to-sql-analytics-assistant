@@ -14,7 +14,7 @@ import { executeReadOnly, type QueryResult } from "@/lib/db/executor";
 import { createReadOnlyPool } from "@/lib/db/pool";
 import { ClaudeSqlGenerator } from "@/lib/llm/claudeGenerator";
 import { buildSystemPrompt } from "@/lib/llm/prompt";
-import { checkSql } from "@/lib/sql/guard";
+import { checkSql, type GuardResult } from "@/lib/sql/guard";
 
 export interface Services {
   config: ReadOnlyDbConfig;
@@ -51,6 +51,12 @@ export function getServices(): Promise<Services> {
   return cache.__services;
 }
 
+/** The SQL guard, limited to the tables in the catalog. */
+export function guardFor(catalog: SchemaCatalog): (sql: string) => Promise<GuardResult> {
+  const allowedTables = catalog.tables.map((table) => table.name);
+  return (sql) => checkSql(sql, { allowedSchema: catalog.schema, allowedTables });
+}
+
 async function createAssistant(): Promise<Assistant> {
   const services = await getServices();
   const llm = loadLlmConfig();
@@ -59,9 +65,7 @@ async function createAssistant(): Promise<Assistant> {
     model: llm.model,
     systemPrompt: buildSystemPrompt(services.catalog),
   });
-  const allowedTables = services.catalog.tables.map((table) => table.name);
-  const guard = (sql: string) =>
-    checkSql(sql, { allowedSchema: services.catalog.schema, allowedTables });
+  const guard = guardFor(services.catalog);
 
   return {
     model: llm.model,

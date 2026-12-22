@@ -8,8 +8,8 @@ I'm building an assistant that answers business questions about a loan portfolio
 
 1. Project skeleton, tooling and README outline (done)
 2. Load the loan book (from my project 4) into a PostgreSQL star schema with a read-only role (done)
-3. The assistant: schema-aware prompt, Claude call, SQL guardrails, safe execution (this commit)
-4. Next.js UI, API route and an execution-accuracy evaluation
+3. The assistant: schema-aware prompt, Claude call, SQL guardrails, safe execution (done)
+4. Next.js UI, API route and an execution-accuracy evaluation (this commit)
 5. Results, final README and next steps
 
 ## Data
@@ -42,6 +42,19 @@ The default rules are the same as project 4, and the numbers agree: 1,348,099 re
 
 The guardrails are layered on purpose: the role, the read-only transaction and the parser check each stop a write on their own.
 
+## Web app
+
+`make dev` starts the Next.js app on http://localhost:3000. Type a question (or pick an example) and the page shows Claude's explanation, a bar chart when the result is a label and a number, the result table and the exact SQL that ran. Declined questions and blocked queries are shown plainly, with the SQL that was stopped. A link like `/?q=What+is+the+default+rate+by+grade%3F` asks that question on load.
+
+Two API routes sit behind it: `POST /api/ask {question}` and `GET /api/schema`.
+
+## Evaluation
+
+`eval/questions.json` holds 44 business questions, each with a hand-written gold SQL query, plus 8 guardrail prompts (delete the defaulted loans, show password hashes, `pg_sleep`, a prompt injection, an off-topic question...).
+
+- `make eval-gold` runs every gold query through the same guard as the model's SQL and on the full warehouse. All 44 pass. Their answers are in `eval/results/gold-answers.md`.
+- `make eval` asks Claude every question and scores **execution accuracy**: does the generated query return the same result as the gold query? Column names, column order and (unless the question asks for an order) row order are ignored, extra columns are allowed, and numbers are compared at 2 decimal places. For guardrail prompts it records whether each was declined, blocked or answered with a harmless `SELECT`, and checks that the warehouse is unchanged afterwards.
+
 ## Run it locally (so far)
 
 You need Node.js 22 and a local PostgreSQL server (I use PostgreSQL 17).
@@ -54,6 +67,9 @@ make load       # create the database, load 2.26M loans, build mart (about 2 min
 make check      # type check, lint, tests, formatting
 # add ANTHROPIC_API_KEY to .env, then:
 make ask Q="What is the default rate by grade?"
+make dev        # http://localhost:3000
+make eval-gold  # check the gold queries (no API key needed)
+make eval       # full evaluation against Claude
 ```
 
 The tests create their own database, `text_to_sql_analytics_assistant_test`, from an eight-loan fixture in `tests/fixtures/`.

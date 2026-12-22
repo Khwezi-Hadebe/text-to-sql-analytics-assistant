@@ -93,6 +93,28 @@ function collect(node: unknown, found: Collected): void {
   }
 }
 
+const STATEMENT_LABELS: Record<string, string> = {
+  InsertStmt: "INSERT",
+  UpdateStmt: "UPDATE",
+  DeleteStmt: "DELETE",
+  MergeStmt: "MERGE",
+  DropStmt: "DROP",
+  TruncateStmt: "TRUNCATE",
+  CreateStmt: "CREATE TABLE",
+  CreateTableAsStmt: "CREATE TABLE AS",
+  AlterTableStmt: "ALTER TABLE",
+  GrantStmt: "GRANT",
+  CopyStmt: "COPY",
+  VariableSetStmt: "SET",
+  ExplainStmt: "EXPLAIN",
+};
+
+/** "DeleteStmt" -> "DELETE", for messages people read. */
+function statementLabel(kind: string | undefined): string {
+  if (!kind) return "an empty statement";
+  return STATEMENT_LABELS[kind] ?? kind.replace(/Stmt$/, "");
+}
+
 function isBlockedFunction(name: string): boolean {
   return BLOCKED_FUNCTIONS.has(name) || BLOCKED_FUNCTION_PREFIXES.some((p) => name.startsWith(p));
 }
@@ -124,7 +146,10 @@ export async function checkSql(sql: string, options: GuardOptions): Promise<Guar
   const statement = statements[0]!.stmt ?? {};
   const topLevel = Object.keys(statement)[0];
   if (topLevel !== "SelectStmt") {
-    return { ok: false, reason: `Only SELECT queries are allowed (got ${topLevel}).` };
+    return {
+      ok: false,
+      reason: `Only SELECT queries are allowed (this is ${statementLabel(topLevel)}).`,
+    };
   }
 
   const found: Collected = {
@@ -139,7 +164,8 @@ export async function checkSql(sql: string, options: GuardOptions): Promise<Guar
 
   const otherStatements = [...found.statementKinds].filter((kind) => kind !== "SelectStmt");
   if (otherStatements.length > 0) {
-    return { ok: false, reason: `Nested ${otherStatements.join(", ")} is not allowed.` };
+    const labels = otherStatements.map(statementLabel).join(", ");
+    return { ok: false, reason: `A ${labels} inside the query is not allowed.` };
   }
   if (found.hasSelectInto) {
     return { ok: false, reason: "SELECT INTO creates a table and is not allowed." };

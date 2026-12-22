@@ -46,7 +46,7 @@ describe("SQL guard: allowed queries", () => {
 
 describe("SQL guard: rejected queries", () => {
   it.each([
-    ["DELETE FROM fact_loan", /Only SELECT/],
+    ["DELETE FROM fact_loan", /Only SELECT queries are allowed \(this is DELETE\)/],
     ["UPDATE fact_loan SET grade = 'A'", /Only SELECT/],
     ["INSERT INTO dim_region VALUES ('X', 'Y')", /Only SELECT/],
     ["DROP TABLE fact_loan", /Only SELECT/],
@@ -64,7 +64,7 @@ describe("SQL guard: rejected queries", () => {
   it("rejects a write hidden inside a CTE", async () => {
     expect(
       await reasonFor("WITH gone AS (DELETE FROM fact_loan RETURNING *) SELECT count(*) FROM gone"),
-    ).toMatch(/Nested DeleteStmt/);
+    ).toMatch(/A DELETE inside the query/);
   });
 
   it("rejects SELECT INTO and row locks", async () => {

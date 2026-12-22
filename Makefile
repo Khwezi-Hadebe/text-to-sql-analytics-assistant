@@ -3,7 +3,7 @@ SHELL := /bin/bash
 DB_NAME ?= text_to_sql_analytics_assistant
 
 .DEFAULT_GOAL := help
-.PHONY: help setup db download load ask dev build test lint format typecheck check
+.PHONY: help setup db download load ask eval eval-gold dev build test lint format typecheck check
 
 help: ## List the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -24,6 +24,12 @@ load: db ## Build the mart schema and the read-only role from the CSV (a few min
 
 ask: ## Ask one question from the terminal: make ask Q="..."
 	npx tsx scripts/ask.ts "$(Q)"
+
+eval-gold: ## Check every gold query in the question set runs (no API key needed)
+	npx tsx scripts/eval.ts --gold-only
+
+eval: ## Full execution-accuracy evaluation against Claude (needs ANTHROPIC_API_KEY)
+	npx tsx scripts/eval.ts
 
 dev: ## Run the web app on http://localhost:3000
 	npm run dev
